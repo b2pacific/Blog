@@ -11,7 +11,9 @@ const aboutContent = "Hac habitasse platea dictumst vestibulum rhoncus est pelle
 const contactContent = "Scelerisque eleifend donec pretium vulputate sapien. Rhoncus urna neque viverra justo nec ultrices. Arcu dui vivamus arcu felis bibendum. Consectetur adipiscing elit duis tristique. Risus viverra adipiscing at in tellus integer feugiat. Sapien nec sagittis aliquam malesuada bibendum arcu vitae. Consequat interdum varius sit amet mattis. Iaculis nunc sed augue lacus. Interdum posuere lorem ipsum dolor sit amet consectetur adipiscing elit. Pulvinar elementum integer enim neque. Ultrices gravida dictum fusce ut placerat orci nulla. Mauris in aliquam sem fringilla ut morbi tincidunt. Tortor posuere ac ut consequat semper viverra nam libero.";
 
 
-mongoose.connect("mongodb://localhost/blogDB", {useNewUrlParser: true});
+mongoose.connect("mongodb://localhost/blogDB").catch(function(err) {
+  console.error("Could not connect to MongoDB", err);
+});
 
 
 const app = express();
@@ -31,21 +33,16 @@ const posts = new mongoose.Schema({
 
 const Post=mongoose.model("Post", posts);
 
-app.get("/", function(req, res) {
-
-  Post.find({}, function(err, foundList){
-    if(foundList)
-    {
-      res.render("home", {
-        content: homeStartingContent,
-        posts: foundList
-      });
-    }
-    else
-    {
-      console.log("Found Posts");
-    }
-  })
+app.get("/", async function(req, res, next) {
+  try {
+    const foundList = await Post.find({});
+    res.render("home", {
+      content: homeStartingContent,
+      posts: foundList
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.get("/contact", function(req, res) {
@@ -64,31 +61,34 @@ app.get("/compose", function(req, res) {
   res.render("compose");
 });
 
-app.post("/compose", function(req, res) {
-  const post = new Post({
-    title: req.body.title,
-    article: req.body.textpost
-  });
-  post.save();
-  res.redirect("/");
+app.post("/compose", async function(req, res, next) {
+  try {
+    const post = new Post({
+      title: req.body.title,
+      article: req.body.textpost
+    });
+    await post.save();
+    res.redirect("/");
+  } catch (err) {
+    next(err);
+  }
 });
 
-app.get("/posts/:some", function(req, res) {
-
-  Post.findOne({title: lodash.capitalize(lodash.lowerCase(req.params.some))}, function(err, foundList){
-    if(foundList)
-    {
+app.get("/posts/:some", async function(req, res, next) {
+  try {
+    const foundList = await Post.findOne({title: lodash.capitalize(lodash.lowerCase(req.params.some))});
+    if (foundList) {
       res.render("post", {
         postTitle: foundList.title,
         postBody: foundList.article
       });
-    }
-    else
-    {
+    } else {
       console.log("Post not found");
       res.redirect("/");
     }
-  });
+  } catch (err) {
+    next(err);
+  }
 });
 
 
